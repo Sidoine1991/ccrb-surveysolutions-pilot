@@ -1,0 +1,64 @@
+# HQ + PostgreSQL for CCR-B Survey Solutions pilot (GCP).
+# Put secrets only in .env next to this file (never commit .env).
+name: ccrb-surveysolutions
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ccrb-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal
+
+  hq:
+    image: ccrb-hq:${HQ_IMAGE_TAG:-pilot}
+    container_name: ccrb-hq
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${HQ_PORT:-5200}:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      ASPNETCORE_URLS: http://0.0.0.0:80
+      HQ_ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      HQ_Headquarters__BaseUrl: ${HQ_BASE_URL}
+      HQ_Headquarters__TenantName: ${HQ_TENANT_NAME:-CCR-B}
+      HQ_FileStorage__AppData: /app/AppData
+      HQ_FileStorage__TempData: /app/AppData
+      HQ_ExportSettings__DirectoryPath: /app/AppData/export
+      HQ_DataExport__EmbeddedExportSearchPath: /app/Export.Service
+      HQ_Apks__ClientApkPath: /app/Client
+      HQ_Logging__LogsLocation: /app/AppData/logs
+      HQ_Scheduler__InstanceId: AUTO
+      HQ_Scheduler__IsClustered: "true"
+      HQ_Captcha__CaptchaType: ${CAPTCHA_TYPE:-None}
+      HQ_Captcha__SecretKey: ${CAPTCHA_SECRET_KEY:-}
+      HQ_Captcha__SiteKey: ${CAPTCHA_SITE_KEY:-}
+      HQ_Designer__DesignerAddress: ${HQ_Designer__DesignerAddress:-https://designer.mysurvey.solutions}
+      HQ_Designer__RestTimeout: ${HQ_Designer__RestTimeout:-90}
+      HQ_Designer__AcceptUnsignedCertificate: ${HQ_Designer__AcceptUnsignedCertificate:-false}
+    volumes:
+      - hq_appdata:/app/AppData
+    networks:
+      - internal
+
+networks:
+  internal:
+
+volumes:
+  postgres_data:
+  hq_appdata:

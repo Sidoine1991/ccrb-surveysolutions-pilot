@@ -1,0 +1,32 @@
+# Overlay: Caddy terminates TLS and proxies to HQ.
+# Usage on VM:
+#   export HQ_PUBLIC_HOST=collecte.example.org
+#   export CADDY_ACME_EMAIL=admin@example.org
+#   sudo docker compose -f docker-compose.yml -f docker-compose.https.yml up -d
+#
+# Firewall: allow tcp/80 + tcp/443 (GCP + host). HQ can keep 5200 for LAN/debug
+# or drop the host publish once Interviewer uses https://HQ_PUBLIC_HOST.
+
+services:
+  caddy:
+    image: caddy:2.9-alpine
+    container_name: ccrb-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      HQ_PUBLIC_HOST: ${HQ_PUBLIC_HOST:?set HQ_PUBLIC_HOST to the public DNS name}
+      CADDY_ACME_EMAIL: ${CADDY_ACME_EMAIL:-admin@localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - hq
+    networks:
+      - internal
+
+volumes:
+  caddy_data:
+  caddy_config:

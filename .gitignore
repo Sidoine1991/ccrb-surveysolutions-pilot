@@ -1,0 +1,16 @@
+.env
+*.env
+!*.env.example
+!**/.env.example
+**/hq-admin.env
+**/field-users.env
+**/r2-backup.env
+**/designer*.env
+**/ccrb-backup-key.txt
+AGE-SECRET-KEY*
+*.age
+*.dump
+**/pilot-secrets/
+.DS_Store
+Thumbs.db
+*.log

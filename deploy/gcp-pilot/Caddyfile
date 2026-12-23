@@ -1,0 +1,12 @@
+# Reverse proxy HTTPS → HQ (container ccrb-hq:80 on Docker network).
+# Set HQ_PUBLIC_HOST to the DNS name pointed at this VM (A/AAAA record).
+# Caddy obtains Let's Encrypt certificates automatically when ports 80+443 are open.
+
+{
+	email {$CADDY_ACME_EMAIL}
+}
+
+{$HQ_PUBLIC_HOST:localhost} {
+	encode gzip
+	reverse_proxy hq:80
+}

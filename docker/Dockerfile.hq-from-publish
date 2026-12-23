@@ -1,0 +1,54 @@
+# syntax=docker/dockerfile:1.7
+# Thin image: binaries are published on the host (E:) then copied in.
+# Avoids compiling .NET/Node inside Docker / WSL (heavy C: pressure).
+
+ARG DOTNET_VERSION=10.0
+ARG PUBLISH_DIR=publish-out
+
+FROM alpine:3.24 AS fonts_source
+COPY installer/src/SurveySolutionsProduct/Fonts /usr/share/fonts
+
+FROM alpine:3.24 AS apks
+ARG APK_FILES=artifacts
+COPY ${APK_FILES}/*.apk /apk/
+
+FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_VERSION}-alpine3.24
+ENV DOTNET_RUNNING_IN_CONTAINER=true
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false
+
+RUN apk add --no-cache \
+    krb5-libs \
+    libgcc \
+    libintl \
+    libssl3 \
+    libstdc++ \
+    zlib \
+    icu-libs \
+    icu-data-full \
+    fontconfig \
+    && rm -rf /var/cache/apk/*
+
+COPY --from=fonts_source /usr/share/fonts /usr/share/fonts
+
+LABEL org.opencontainers.image.title="Headquarters All in One"
+LABEL org.opencontainers.image.description="Survey Solutions Headquarters with Export Service (prebuilt)"
+
+ARG PUBLISH_DIR
+COPY ${PUBLISH_DIR}/hq /app
+COPY ${PUBLISH_DIR}/export /app/Export.Service
+COPY --from=apks /apk /app/Client
+
+ENV HQ_Headquarters__BaseUrl=http://localhost
+ENV HQ_Headquarters__TenantName=survey
+ENV HQ_FileStorage__FFmpegExecutablePath=/usr/bin
+ENV HQ_Geospatial__GdalHome=/usr/bin
+ENV HQ_Apks__ClientApkPath=/app/Client
+ENV HQ_Logging__LogsLocation=/app/AppData/logs
+ENV HQ_Scheduler__InstanceId=AUTO
+ENV HQ_Scheduler__IsClustered=true
+
+WORKDIR /app
+EXPOSE 80
+HEALTHCHECK --interval=5s --timeout=30s --start-period=2s --retries=3 CMD wget -q --spider http://localhost:80/.hc/ready
+
+ENTRYPOINT ["dotnet", "WB.UI.Headquarters.dll"]

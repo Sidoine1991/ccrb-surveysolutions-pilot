@@ -1,0 +1,113 @@
+# CCR-B Survey Solutions Pilot
+
+**Production-oriented deployment of [World Bank Survey Solutions](https://docs.mysurvey.solutions/) Headquarters on Google Cloud** — Docker, encrypted backups to Cloudflare R2, HTTPS-ready reverse proxy, and field interviewer workflow.
+
+Built for **CCR-B** (field data collection) by [Sidoine1991](https://github.com/Sidoine1991) · *Full-stack / platform engineering*
+
+> This repository showcases **deployment, DevOps, and operations work** around the open-source Survey Solutions stack. It does **not** claim ownership of Survey Solutions itself (© World Bank Group).
+
+---
+
+## Pourquoi ce projet / Why this project
+
+| FR | EN |
+|----|----|
+| Industrialiser Survey Solutions (Designer PC → HQ cloud → Android Interviewer) pour un pilote terrain | Run Survey Solutions end-to-end for a real field pilot |
+| Image Docker mince (publish hors Docker), VM GCP low-cost | Slim Docker image + cost-aware GCP VM |
+| Sauvegardes chiffrées *age* → R2 | Client-side encrypted backups to R2 |
+| HTTPS prêt (Caddy + Let’s Encrypt dès qu’un DNS existe) | HTTPS-ready (Caddy) once a public DNS name is available |
+
+---
+
+## Architecture
+
+```text
+PC (Designer / WebTester)
+        │ SSH reverse tunnel :5101 (optional local questionnaires)
+        ▼
+GCP VM  e2-micro (+ 2 GiB swap)
+  ├─ Docker Compose
+  │    ├─ PostgreSQL 16 (internal network only)
+  │    └─ Headquarters  ccrb-hq:pilot  → :5200
+  └─ Caddy (optional overlay) → :80 / :443
+        ▲
+        │ sync
+Android Interviewer (CAPI)
+
+Backups: pg_dump + AppData → age encrypt → Cloudflare R2
+```
+
+---
+
+## Screenshots
+
+| | |
+|---|---|
+| ![HQ overview](docs/screenshots/01-hq-overview.png) | ![Login](docs/screenshots/02-hq-login.png) |
+| *Headquarters overview* | *HQ login* |
+| ![Surveys](docs/screenshots/03-surveys-statuses.png) | ![Questionnaires](docs/screenshots/04-questionnaires.png) |
+| *Surveys & statuses* | *Imported questionnaires* |
+| ![Create assignment](docs/screenshots/05-create-assignment.png) | ![Assignments](docs/screenshots/07-assignments.png) |
+| *Create assignment (FIPA pilot)* | *Assignment #1 → interviewer Bruno* |
+
+---
+
+## Stack
+
+- **App:** Survey Solutions Headquarters (ASP.NET) + PostgreSQL 16  
+- **Containers:** Docker Compose, Alpine-based custom HQ image  
+- **Cloud:** Google Compute Engine (`e2-micro`), firewall tags  
+- **Edge:** Caddy 2 (TLS) — see `deploy/gcp-pilot/docker-compose.https.yml`  
+- **Backup:** `age` + `rclone` → Cloudflare R2 — see `deploy/r2/`  
+- **Field:** Survey Solutions Interviewer (Android)
+
+---
+
+## What’s in this repo
+
+```text
+deploy/gcp-pilot/     Compose HQ+Postgres, Caddy HTTPS overlay, .env.example
+deploy/r2/            Encrypted backup script + env example
+docker/               Dockerfile.hq-from-publish (slim runtime image)
+docs/screenshots/     UI captures (no credentials)
+```
+
+**Not included (on purpose):** passwords, R2 keys, age private keys, production `.env`.
+
+---
+
+## Quick start (conceptual)
+
+1. Build / load image `ccrb-hq:pilot` (publish host binaries → slim Dockerfile).  
+2. Copy `deploy/gcp-pilot/` to the VM, fill `.env` from `.env.example`.  
+3. `docker compose up -d`  
+4. Finish HQ installation in the browser; import questionnaires from Designer.  
+5. Create supervisor + interviewer; create assignments; sync Android Interviewer.  
+6. Configure `/etc/ccrb-r2-backup.env` and run `backup-hq-to-r2.sh`.  
+7. When you have a DNS name: enable the Caddy overlay and set `HQ_BASE_URL=https://…`.
+
+Details: [deploy/r2/README.md](deploy/r2/README.md).
+
+---
+
+## Skills demonstrated
+
+- Full-stack delivery around a complex OSS product (not a toy CRUD)  
+- Linux / Docker / Compose on constrained VMs (RAM, swap, disk)  
+- Secure ops: secrets out of Git, encrypted offsite backups  
+- Networking: reverse SSH tunnel for local Designer → cloud HQ  
+- Field ops: Interviewer APK, assignments, CAPI sync path  
+
+---
+
+## Credits & licence
+
+- [Survey Solutions](https://github.com/surveysolutions) — World Bank Group (follow upstream licence).  
+- Deployment scripts & docs in this repo: MIT (see [LICENSE](LICENSE)), unless noted otherwise.  
+- Screenshots captured on a **pilot** instance with fictional / test accounts only.
+
+---
+
+## Author
+
+**YEBADOKPO Sidoine Kolaole** — [github.com/Sidoine1991](https://github.com/Sidoine1991) · [LinkedIn](https://www.linkedin.com/in/sidoineko)
