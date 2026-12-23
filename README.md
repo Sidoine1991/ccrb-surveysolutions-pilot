@@ -8,6 +8,27 @@ Built for **CCR-B** (field data collection) by [Sidoine1991](https://github.com/
 
 ---
 
+## Tester le pilote / Try the live pilot
+
+Instance **GCP** (pilote CCR-B, données de test uniquement) :
+
+| | |
+|--|--|
+| **Headquarters (login)** | http://35.229.73.172:5200/ |
+| **Page de connexion directe** | http://35.229.73.172:5200/Account/LogOn |
+| **Télécharger Interviewer (APK)** | http://35.229.73.172:5200/primary/Download |
+
+**Notes :**
+
+- HTTP seulement pour l’instant (HTTPS dès qu’un DNS public est branché).
+- La VM peut être **arrêtée** hors fenêtres de sync (coût) → si le lien ne répond pas, l’instance est probablement offline.
+- L’IP publique GCP est **éphémère** : elle peut changer après redémarrage ; ce README sera mis à jour.
+- Comptes de démo (admin / enquêteur) : **sur demande** — pas de mots de passe dans ce dépôt public.
+
+Pour Android Interviewer : serveur = `http://35.229.73.172:5200` (même host).
+
+---
+
 ## Problématique / The problem
 
 Le **CCR-B** doit collecter des données de terrain (suivi FIPA, plantations, enquêtes S&E) avec :
