@@ -8,14 +8,34 @@ Built for **CCR-B** (field data collection) by [Sidoine1991](https://github.com/
 
 ---
 
-## Pourquoi ce projet / Why this project
+## Problématique / The problem
 
-| FR | EN |
-|----|----|
-| Industrialiser Survey Solutions (Designer PC → HQ cloud → Android Interviewer) pour un pilote terrain | Run Survey Solutions end-to-end for a real field pilot |
-| Image Docker mince (publish hors Docker), VM GCP low-cost | Slim Docker image + cost-aware GCP VM |
-| Sauvegardes chiffrées *age* → R2 | Client-side encrypted backups to R2 |
-| HTTPS prêt (Caddy + Let’s Encrypt dès qu’un DNS existe) | HTTPS-ready (Caddy) once a public DNS name is available |
+Le **CCR-B** doit collecter des données de terrain (suivi FIPA, plantations, enquêtes S&E) avec :
+
+- enquêteurs **Android hors ligne**, sync par fenêtres ;
+- questionnaires **complexes** + **multilingue** / médias ;
+- organisation **superviseurs → enquêteurs → HQ** ;
+- budget très contraint ; données éventuellement sensibles.
+
+➡️ On n’écrit **pas** une app from scratch : on **industrialise** une plateforme open source mature.
+
+**Détail (FR + tableau de comparaison) :** [docs/problematique-et-choix.md](docs/problematique-et-choix.md)
+
+### Pourquoi Survey Solutions (Banque mondiale) ?
+
+Chaîne **Designer → Headquarters → Interviewer**, assignments et rôles terrain natifs, offline CAPI, auto-hébergement (souveraineté des données actives), documentation institutionnelle.
+
+### Pourquoi pas KoBoToolbox seul ?
+
+[KoBoToolbox](https://www.kobotoolbox.org/) / ODK est excellent pour des formulaires XLSForm rapides (souvent cloud). Pour le S&E CCR-B, Survey Solutions couvre mieux le **pilotage de campagne** (assignments, équipes superviseur/enquêteur, HQ). KoBo reste pertinent pour des collectes ponctuelles légères — voir le tableau dans le doc ci-dessus.
+
+### Ce que ce repo démontre (ingénierie)
+
+| | |
+|--|--|
+| Image Docker mince (publish hors Docker) | VM GCP low-cost + swap |
+| Backups chiffrés *age* → Cloudflare R2 | HTTPS prêt (Caddy) dès qu’un DNS existe |
+| Tunnel Designer local → HQ | Comptes terrain + assignments CAPI |
 
 ---
 
