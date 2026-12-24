@@ -1,5 +1,11 @@
 # Self-hosted Survey Solutions
 
+<p align="center">
+  <a href="README.md"><img src="https://img.shields.io/badge/FR-Français-002654?style=for-the-badge" alt="Français" /></a>
+  &nbsp;
+  <a href="README.en.md"><img src="https://img.shields.io/badge/EN-English-C8102E?style=for-the-badge" alt="English" /></a>
+</p>
+
 ### L’arsenal pour que **toute organisation** déploie son Headquarters, ses enquêtes et son terrain — sans dépendre de la maison mère.
 
 [![Live demo](https://img.shields.io/badge/Live-Demo_HQ-0B6E4F?style=for-the-badge&logo=googlecloud&logoColor=white)](http://35.229.73.172:5200/)
@@ -135,7 +141,8 @@ Suivre la **[fiche technique de reproductibilité](docs/reproduce.md)** :
 deploy/gcp-pilot/     Compose HQ + Postgres, overlay HTTPS, .env.example
 deploy/r2/            Script backup chiffré + exemple d’env
 docker/               Dockerfile.hq-from-publish (runtime mince)
-docs/                 Architecture, choix, fiche reproductibilité
+docs/                 Docs FR (défaut) + bascule EN
+docs/en/              English docs
 docs/screenshots/     Captures UI (sans identifiants)
 ```
 

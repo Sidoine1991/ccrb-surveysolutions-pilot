@@ -1,3 +1,9 @@
+<p align="center">
+  <a href="reproduce.md"><img src="https://img.shields.io/badge/FR-Français-002654?style=for-the-badge" alt="Français" /></a>
+  &nbsp;
+  <a href="en/reproduce.md"><img src="https://img.shields.io/badge/EN-English-C8102E?style=for-the-badge" alt="English" /></a>
+</p>
+
 # Fiche technique — reproductibilité
 
 Guide pour **tout développeur** qui veut installer **son** Headquarters Survey Solutions, déployer ses enquêtes et les piloter **sans dépendre du cloud Survey Solutions / maison mère**.
@@ -113,3 +119,5 @@ Le pilote live de ce dépôt est une **démonstration** : toute organisation peu
 
 - Survey Solutions : licence upstream World Bank Group.
 - Scripts / docs de ce dépôt : MIT (voir `LICENSE`), sauf mention contraire.
+
+← [README FR](../README.md) · [English](en/reproduce.md)

@@ -1,3 +1,9 @@
+<p align="center">
+  <a href="architecture.md"><img src="https://img.shields.io/badge/FR-Français-002654?style=for-the-badge" alt="Français" /></a>
+  &nbsp;
+  <a href="en/architecture.md"><img src="https://img.shields.io/badge/EN-English-C8102E?style=for-the-badge" alt="English" /></a>
+</p>
+
 # Architecture
 
 ## Composants
@@ -39,3 +45,5 @@ Règles Designer fréquentes : cascades via `ParentValue` ; pas d’enablement s
 - Backups validés par smoke decrypt avant confiance.
 
 Voir aussi : [reproduce.md](reproduce.md) · [problematique-et-choix.md](problematique-et-choix.md)
+
+← [README FR](../README.md) · [English](en/architecture.md)

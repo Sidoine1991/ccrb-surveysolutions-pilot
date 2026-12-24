@@ -1,3 +1,9 @@
+<p align="center">
+  <a href="problematique-et-choix.md"><img src="https://img.shields.io/badge/FR-Français-002654?style=for-the-badge" alt="Français" /></a>
+  &nbsp;
+  <a href="en/why-this-stack.md"><img src="https://img.shields.io/badge/EN-English-C8102E?style=for-the-badge" alt="English" /></a>
+</p>
+
 # Problématique et choix d’outil
 
 ## 1. Le problème (générique)
@@ -56,3 +62,5 @@ KoBo reste pertinent pour des collectes ponctuelles légères. Pour un **disposi
 - Vous n’êtes pas obligés d’utiliser le Designer cloud `designer.mysurvey.solutions` pour produire.  
 - Votre HQ n’envoie pas les données métier vers un SaaS tiers.  
 - Un autre développeur peut reprendre ce dépôt et **reproduire** la même stack chez son client / son employeur — voir [reproduce.md](reproduce.md).
+
+← [README FR](../README.md) · [English](en/why-this-stack.md)
