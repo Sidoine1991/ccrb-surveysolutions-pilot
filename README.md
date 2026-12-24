@@ -1,154 +1,193 @@
-# CCR-B Survey Solutions Pilot
+# CCR-B Collecte · Survey Solutions Pilot
 
-**Production-oriented deployment of [World Bank Survey Solutions](https://docs.mysurvey.solutions/) Headquarters on Google Cloud** — Docker, encrypted backups to Cloudflare R2, HTTPS-ready reverse proxy, and field interviewer workflow.
+### Collecte terrain offline, Headquarters cloud, backups chiffrés — industrialisé pour un budget serré.
 
-Built for **CCR-B** (field data collection) by [Sidoine1991](https://github.com/Sidoine1991) · *Full-stack / platform engineering*
+[![Live HQ](https://img.shields.io/badge/Live-Headquarters-0B6E4F?style=for-the-badge&logo=googlecloud&logoColor=white)](http://35.229.73.172:5200/)
+[![APK](https://img.shields.io/badge/Download-Interviewer_APK-1B4F72?style=for-the-badge&logo=android&logoColor=white)](http://35.229.73.172:5200/primary/Download)
+[![License](https://img.shields.io/badge/License-MIT-111827?style=for-the-badge)](LICENSE)
+[![Stack](https://img.shields.io/badge/Docker_%7C_GCP_%7C_Postgres_16-2563EB?style=for-the-badge&logo=docker&logoColor=white)](#stack)
 
-> This repository showcases **deployment, DevOps, and operations work** around the open-source Survey Solutions stack. It does **not** claim ownership of Survey Solutions itself (© World Bank Group).
+Plateforme de collecte **CAPI** pour le **CCR-B** (Conseil de Concertation des Riziculteurs du Bénin) : questionnaires riches, enquêteurs Android hors ligne, pilotage HQ, sauvegardes *age* → Cloudflare R2.
 
----
+Construit autour de [Survey Solutions](https://docs.mysurvey.solutions/) (Banque mondiale) — ce dépôt livre l’**ingénierie de déploiement et d’exploitation**, pas le produit upstream.
 
-## Tester le pilote / Try the live pilot
-
-Instance **GCP** (pilote CCR-B, données de test uniquement) :
-
-| | |
-|--|--|
-| **Headquarters (login)** | http://35.229.73.172:5200/ |
-| **Page de connexion directe** | http://35.229.73.172:5200/Account/LogOn |
-| **Télécharger Interviewer (APK)** | http://35.229.73.172:5200/primary/Download |
-
-**Notes :**
-
-- HTTP seulement pour l’instant (HTTPS dès qu’un DNS public est branché).
-- La VM peut être **arrêtée** hors fenêtres de sync (coût) → si le lien ne répond pas, l’instance est probablement offline.
-- L’IP publique GCP est **éphémère** : elle peut changer après redémarrage ; ce README sera mis à jour.
-- Comptes de démo (admin / enquêteur) : **sur demande** — pas de mots de passe dans ce dépôt public.
-
-Pour Android Interviewer : serveur = `http://35.229.73.172:5200` (même host).
+<p align="center">
+  <a href="http://35.229.73.172:5200/Account/LogOn"><strong>Ouvrir le Headquarters →</strong></a>
+  &nbsp;·&nbsp;
+  <a href="docs/problematique-et-choix.md">Pourquoi ce choix</a>
+  &nbsp;·&nbsp;
+  <a href="#architecture">Architecture</a>
+</p>
 
 ---
 
-## Problématique / The problem
+## Le pitch
 
-Le **CCR-B** doit collecter des données de terrain (suivi FIPA, plantations, enquêtes S&E) avec :
+Les équipes S&E n’ont pas besoin d’une app maison. Elles ont besoin d’une **chaîne qui marche sur le terrain** :
 
-- enquêteurs **Android hors ligne**, sync par fenêtres ;
-- questionnaires **complexes** + **multilingue** / médias ;
-- organisation **superviseurs → enquêteurs → HQ** ;
-- budget très contraint ; données éventuellement sensibles.
+| Besoin terrain | Ce que livre ce pilote |
+|----------------|------------------------|
+| Formulaire hors ligne | Interviewer Android + sync quand le serveur est allumé |
+| Campagnes structurées | Assignments, rôles Admin → Superviseurs → Enquêteurs |
+| Questionnaires complexes | Designer / WebTester + cascade FIPA, validations, rosters |
+| Budget ~ordre 2 USD/mois | VM `e2-micro`, fenêtres de sync (pas 24/7) |
+| Données maîtrisées | HQ + Postgres sur **votre** VM ; backups chiffrés offsite |
 
-➡️ On n’écrit **pas** une app from scratch : on **industrialise** une plateforme open source mature.
+> **On n’écrit pas une collecte from scratch.** On industrialise une plateforme mature : Docker mince, cloud low-cost, ops sécurisées, parcours enquêteur documenté.
 
-**Détail (FR + tableau de comparaison) :** [docs/problematique-et-choix.md](docs/problematique-et-choix.md)
+---
 
-### Pourquoi Survey Solutions (Banque mondiale) ?
+## Essayer le pilote (live)
 
-Chaîne **Designer → Headquarters → Interviewer**, assignments et rôles terrain natifs, offline CAPI, auto-hébergement (souveraineté des données actives), documentation institutionnelle.
+> Données de **test** uniquement. Comptes démo : **sur demande** (aucun secret dans ce dépôt).
 
-### Pourquoi pas KoBoToolbox seul ?
+| Accès | Lien |
+|-------|------|
+| **Headquarters** | [http://35.229.73.172:5200/](http://35.229.73.172:5200/) |
+| **Connexion** | [LogOn](http://35.229.73.172:5200/Account/LogOn) |
+| **APK Interviewer** | [Télécharger](http://35.229.73.172:5200/primary/Download) |
+| **URL sync Android** | `http://35.229.73.172:5200` |
 
-[KoBoToolbox](https://www.kobotoolbox.org/) / ODK est excellent pour des formulaires XLSForm rapides (souvent cloud). Pour le S&E CCR-B, Survey Solutions couvre mieux le **pilotage de campagne** (assignments, équipes superviseur/enquêteur, HQ). KoBo reste pertinent pour des collectes ponctuelles légères — voir le tableau dans le doc ci-dessus.
+**Fenêtres de sync (horaire Bénin)** — dimanche · mardi · vendredi · **08:45 → 23:45**  
+Hors créneau, la VM peut être arrêtée (coût). L’IP GCP est **éphémère** ; HTTP aujourd’hui, HTTPS dès qu’un DNS est branché.
 
-### Ce que ce repo démontre (ingénierie)
+---
 
-| | |
-|--|--|
-| Image Docker mince (publish hors Docker) | VM GCP low-cost + swap |
-| Backups chiffrés *age* → Cloudflare R2 | HTTPS prêt (Caddy) dès qu’un DNS existe |
-| Tunnel Designer local → HQ | Comptes terrain + assignments CAPI |
+## Aperçu produit
+
+<p align="center">
+  <img src="docs/screenshots/01-hq-overview.png" alt="Headquarters overview" width="48%" />
+  <img src="docs/screenshots/03-surveys-statuses.png" alt="Surveys and statuses" width="48%" />
+</p>
+<p align="center">
+  <em>Pilotage HQ · Statuts de campagne</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/04-questionnaires.png" alt="Questionnaires" width="48%" />
+  <img src="docs/screenshots/07-assignments.png" alt="Assignments" width="48%" />
+</p>
+<p align="center">
+  <em>Questionnaires importés · Assignments enquêteurs</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/05-create-assignment.png" alt="Create assignment" width="48%" />
+  <img src="docs/screenshots/02-hq-login.png" alt="HQ login" width="48%" />
+</p>
+<p align="center">
+  <em>Création d’assignment FIPA · Écran de connexion</em>
+</p>
+
+---
+
+## Ce que ce repo démontre
+
+```text
+✓  Image Docker mince          publish hors Docker → runtime Alpine
+✓  VM GCP low-cost             e2-micro + swap, schedule start/stop
+✓  Backups chiffrés            pg_dump + AppData → age → Cloudflare R2
+✓  HTTPS prêt                  overlay Caddy dès qu’un domaine existe
+✓  Designer → HQ               tunnel SSH reverse :5101
+✓  Terrain CAPI                comptes, assignments, sync Interviewer
+```
 
 ---
 
 ## Architecture
 
 ```text
-PC (Designer / WebTester)
-        │ SSH reverse tunnel :5101 (optional local questionnaires)
-        ▼
-GCP VM  e2-micro (+ 2 GiB swap)
-  ├─ Docker Compose
-  │    ├─ PostgreSQL 16 (internal network only)
-  │    └─ Headquarters  ccrb-hq:pilot  → :5200
-  └─ Caddy (optional overlay) → :80 / :443
-        ▲
-        │ sync
-Android Interviewer (CAPI)
+                    PC métier
+              Designer / WebTester
+                      │
+              SSH reverse :5101
+                      ▼
+┌─────────────────────────────────────────────┐
+│  GCP  ·  ccrb-surveysolutions-pilot         │
+│  e2-micro  ·  us-east1-b                    │
+│                                             │
+│   Docker Compose                            │
+│   ├─ PostgreSQL 16     (réseau interne)     │
+│   └─ Headquarters      → :5200              │
+│   Caddy (optionnel)    → :80 / :443         │
+└──────────────────▲──────────────────────────┘
+                   │ sync CAPI
+          Android Interviewer
 
-Backups: pg_dump + AppData → age encrypt → Cloudflare R2
+  Backups  ·  pg_dump + AppData  →  age  →  Cloudflare R2
 ```
-
----
-
-## Screenshots
-
-| | |
-|---|---|
-| ![HQ overview](docs/screenshots/01-hq-overview.png) | ![Login](docs/screenshots/02-hq-login.png) |
-| *Headquarters overview* | *HQ login* |
-| ![Surveys](docs/screenshots/03-surveys-statuses.png) | ![Questionnaires](docs/screenshots/04-questionnaires.png) |
-| *Surveys & statuses* | *Imported questionnaires* |
-| ![Create assignment](docs/screenshots/05-create-assignment.png) | ![Assignments](docs/screenshots/07-assignments.png) |
-| *Create assignment (FIPA pilot)* | *Assignment #1 → interviewer Bruno* |
 
 ---
 
 ## Stack
 
-- **App:** Survey Solutions Headquarters (ASP.NET) + PostgreSQL 16  
-- **Containers:** Docker Compose, Alpine-based custom HQ image  
-- **Cloud:** Google Compute Engine (`e2-micro`), firewall tags  
-- **Edge:** Caddy 2 (TLS) — see `deploy/gcp-pilot/docker-compose.https.yml`  
-- **Backup:** `age` + `rclone` → Cloudflare R2 — see `deploy/r2/`  
-- **Field:** Survey Solutions Interviewer (Android)
+| Couche | Technologie |
+|--------|-------------|
+| Application | Survey Solutions Headquarters (ASP.NET) |
+| Données | PostgreSQL 16 |
+| Conteneurs | Docker Compose · image HQ custom |
+| Cloud | Google Compute Engine (`e2-micro`) |
+| Edge TLS | Caddy 2 — `deploy/gcp-pilot/docker-compose.https.yml` |
+| Backup | `age` + `rclone` → R2 — `deploy/r2/` |
+| Terrain | Survey Solutions Interviewer (Android) |
 
 ---
 
-## What’s in this repo
+## Contenu du dépôt
 
 ```text
-deploy/gcp-pilot/     Compose HQ+Postgres, Caddy HTTPS overlay, .env.example
-deploy/r2/            Encrypted backup script + env example
-docker/               Dockerfile.hq-from-publish (slim runtime image)
-docs/screenshots/     UI captures (no credentials)
+deploy/gcp-pilot/     Compose HQ + Postgres, overlay HTTPS, .env.example
+deploy/r2/            Script backup chiffré + exemple d’env
+docker/               Dockerfile.hq-from-publish (image runtime mince)
+docs/screenshots/     Captures UI (sans identifiants)
+docs/                 Problématique, choix d’outil, ops
 ```
 
-**Not included (on purpose):** passwords, R2 keys, age private keys, production `.env`.
+**Volontairement exclus :** mots de passe, clés R2, clés privées *age*, `.env` de production.
 
 ---
 
-## Quick start (conceptual)
+## Démarrage (vue d’ensemble)
 
-1. Build / load image `ccrb-hq:pilot` (publish host binaries → slim Dockerfile).  
-2. Copy `deploy/gcp-pilot/` to the VM, fill `.env` from `.env.example`.  
-3. `docker compose up -d`  
-4. Finish HQ installation in the browser; import questionnaires from Designer.  
-5. Create supervisor + interviewer; create assignments; sync Android Interviewer.  
-6. Configure `/etc/ccrb-r2-backup.env` and run `backup-hq-to-r2.sh`.  
-7. When you have a DNS name: enable the Caddy overlay and set `HQ_BASE_URL=https://…`.
+1. Construire / charger l’image `ccrb-hq:pilot` (publish hôte → Dockerfile mince).
+2. Copier `deploy/gcp-pilot/` sur la VM, renseigner `.env` depuis `.env.example`.
+3. `docker compose up -d`
+4. Finir l’installation HQ dans le navigateur ; importer les questionnaires depuis Designer.
+5. Créer superviseur + enquêteurs ; créer les assignments ; synchroniser Interviewer.
+6. Configurer `/etc/ccrb-r2-backup.env` et lancer `backup-hq-to-r2.sh`.
+7. Avec un DNS : activer l’overlay Caddy et `HQ_BASE_URL=https://…`.
 
-Details: [deploy/r2/README.md](deploy/r2/README.md).
-
----
-
-## Skills demonstrated
-
-- Full-stack delivery around a complex OSS product (not a toy CRUD)  
-- Linux / Docker / Compose on constrained VMs (RAM, swap, disk)  
-- Secure ops: secrets out of Git, encrypted offsite backups  
-- Networking: reverse SSH tunnel for local Designer → cloud HQ  
-- Field ops: Interviewer APK, assignments, CAPI sync path  
+Détails backups : [deploy/r2/README.md](deploy/r2/README.md) · Choix d’outil : [docs/problematique-et-choix.md](docs/problematique-et-choix.md)
 
 ---
 
-## Credits & licence
+## Compétences mises en avant
 
-- [Survey Solutions](https://github.com/surveysolutions) — World Bank Group (follow upstream licence).  
-- Deployment scripts & docs in this repo: MIT (see [LICENSE](LICENSE)), unless noted otherwise.  
-- Screenshots captured on a **pilot** instance with fictional / test accounts only.
+- Livraison full-stack autour d’un OSS institutionnel (pas un CRUD jouet)
+- Linux / Docker / Compose sur VM contrainte (RAM, swap, disque)
+- Ops sécurisées : secrets hors Git, backups offsite chiffrés
+- Réseau : tunnel SSH reverse Designer local → HQ cloud
+- Ops terrain : APK, assignments, parcours de sync CAPI
 
 ---
 
-## Author
+## Crédits & licence
 
-**YEBADOKPO Sidoine Kolaole** — [github.com/Sidoine1991](https://github.com/Sidoine1991) · [LinkedIn](https://www.linkedin.com/in/sidoineko)
+- [Survey Solutions](https://github.com/surveysolutions) — World Bank Group (licence upstream).
+- Scripts & docs de ce dépôt : **MIT** — voir [LICENSE](LICENSE).
+- Captures prises sur une instance **pilote** (comptes fictifs / test).
+
+---
+
+## Auteur
+
+**YEBADOKPO Sidoine Kolaole**  
+Full-stack / platform engineering
+
+[GitHub](https://github.com/Sidoine1991) · [LinkedIn](https://www.linkedin.com/in/sidoineko)
+
+---
+
+<p align="center">
+  <sub>CCR-B × Rikolto — pilote collecte Survey Solutions · 2026</sub>
+</p>
