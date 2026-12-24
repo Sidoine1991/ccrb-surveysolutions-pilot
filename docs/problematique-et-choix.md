@@ -1,22 +1,21 @@
-# Problématique CCR-B et choix d’outil
+# Problématique et choix d’outil
 
-## 1. Le problème métier
+## 1. Le problème (générique)
 
-Le **CCR-B** (Conseil de Concertation des Riziculteurs du Bénin) a besoin d’une **plateforme de collecte de données de terrain** pour le suivi-évaluation (contrats FIPA, plantations, enquêtes périodiques, etc.).
-
-Contraintes observées :
+Toute organisation qui mène des enquêtes de terrain se heurte aux mêmes contraintes :
 
 | Besoin | Implication |
 |--------|-------------|
 | Enquêteurs sur téléphone, souvent **hors ligne** | App Android + sync quand le serveur est disponible |
 | Questionnaires **complexes** (rosters, validations, sections) | Outil de conception + tests (Designer / WebTester) |
-| **Multilingue** (FR + langues nationales : yoruba, fon, adja, nago…) et parfois **audio** | Support linguistique et médias |
 | Organisation **équipe** : superviseurs / enquêteurs / HQ | Rôles, assignments, suivi des statuts |
-| Volumes potentiellement élevés + données sensibles / médias | Hébergement maîtrisé, sauvegardes, HTTPS avant données réelles |
-| Budget très serré (~ordre **2 USD/mois** souhaité) | VM bas coût, fenêtres de sync (pas 24/7 obligatoire) |
-| Compétences S&E sur PC, pas d’équipe DevOps dédiée sur le terrain | Designer local ; serveur = HQ seulement |
+| Données éventuellement sensibles / médias | Hébergement maîtrisé, sauvegardes, HTTPS avant données réelles |
+| Budget serré | VM bas coût, fenêtres de sync (pas 24/7 obligatoire) |
+| Peu de DevOps sur le terrain | Designer local ; serveur = HQ seulement |
 
-**Décision stratégique :** ne pas écrire une app de collecte *from scratch*, mais **adapter une solution open source mature** et l’industrialiser (Docker, cloud, backups, ops).
+**Décision :** ne pas écrire une app from scratch — **industrialiser** une plateforme open source mature (Docker, cloud, backups, ops) pour que l’organisation **possède** sa chaîne de collecte.
+
+Les déploiements pilotes (ex. suivi de contrats agricoles, essais agronomiques) servent de **cas de validation**, pas de périmètre exclusif du kit.
 
 ---
 
@@ -24,69 +23,36 @@ Contraintes observées :
 
 [Survey Solutions](https://docs.mysurvey.solutions/) est la plateforme open source de la **Banque mondiale** pour la collecte CAPI/CAWI à grande échelle.
 
-Pour le CCR-B, elle colle bien au modèle opérationnel :
+Elle colle au modèle opérationnel recherché :
 
-1. **Chaîne métier claire**  
-   Designer (conception) → Headquarters (pilote, assignments, export) → Interviewer Android (terrain).
+1. **Chaîne métier claire** — Designer → Headquarters → Interviewer Android.  
+2. **Gouvernance de terrain** — rôles, assignments, statuts.  
+3. **Questionnaires riches** — rosters, validations, multimédia.  
+4. **Sync offline** — travail sans Internet ; sync quand le HQ est allumé.  
+5. **Auto-hébergement** — données actives sur **votre** VM ; object storage = backup chiffré, pas le SaaS métier.
 
-2. **Gouvernance de terrain**  
-   Rôles Admin / HQ / Supervisor / Interviewer, assignments nominatifs, rapports « Surveys and Statuses », équipes — adapté à un dispositif S&E structuré (pas seulement un formulaire ponctuel).
-
-3. **Questionnaires riches**  
-   Rosters, validations, multimédia ; Designer + WebTester pour itérer avant la campagne.
-
-4. **Sync offline**  
-   Les enquêteurs travaillent sans Internet ; ils synchronisent quand la VM HQ est allumée (fenêtres planifiées acceptées).
-
-5. **Souveraineté / auto-hébergement**  
-   HQ + PostgreSQL sur **notre** VM GCP ; les données actives ne sont pas « lock-in » sur un SaaS tiers. R2 = **sauvegarde chiffrée**, pas le stockage actif.
-
-6. **Alignement institutionnel**  
-   Stack déjà utilisée / documentée dans l’écosystème développement & statistiques ; documentation publique solide.
-
-Ce dépôt montre l’**ingénierie** pour la faire tourner en pilote : image Docker mince, compose, tunnel Designer, comptes terrain, backups *age* → R2, HTTPS prêt.
+Ce dépôt montre l’**ingénierie** pour la faire tourner en autonomie : image Docker mince, compose, tunnel Designer, comptes terrain, backups *age*, HTTPS prêt.
 
 ---
 
-## 3. Pourquoi pas KoBoToolbox (seul) ?
+## 3. Pourquoi pas KoBoToolbox seul ?
 
-[KoBoToolbox](https://www.kobotoolbox.org/) (XLSForm / ODK) est un excellent outil — largement utilisé en humanitaire et en ONG. Il n’a **pas** été écarté parce qu’il serait « mauvais », mais parce qu’il répond à un **autre profil de besoin**.
+[KoBoToolbox](https://www.kobotoolbox.org/) / ODK est excellent pour des formulaires XLSForm rapides (souvent cloud).
 
-| Critère | KoBoToolbox / ODK | Survey Solutions (choix CCR-B) |
-|---------|-------------------|--------------------------------|
-| Mise en route rapide (formulaire XLSForm, cloud KoBo) | Très fort | Plus lourd à déployer |
-| Formulaires simples → moyens | Excellent | Excellent aussi |
-| **Case management** (assignments, équipes superviseur → enquêteur, suivi de campagne) | Limité / à compléter | **Natif et central** |
-| Rôles terrain structurés (HQ / Superviseur / Enquêteur) | Partiel | **Modèle de référence** |
-| Designer + tests intégrés (WebTester) | Form builders XLSForm | Designer + WebTester dédiés |
-| Auto-hébergement maîtrisé (HQ + PG + backups chiffrés) | Possible (KPI/KoBo) mais autre stack | Cible de ce pilote |
-| Offline Android | Fort (Collect / KoBo Collect) | Fort (Interviewer) |
-| Coût / simplicité cloud | Très attractif (kf.kobotoolbox.org) | Auto-hébergé low-cost GCP |
+| Critère | KoBo / ODK | Survey Solutions (auto-hébergé) |
+|---------|------------|----------------------------------|
+| Formulaire rapide | ★★★★★ | ★★★★ |
+| Pilotage campagne (assignments, équipes) | ★★★ | ★★★★★ |
+| Souveraineté serveur HQ | Variable (souvent cloud) | ★★★★★ si self-host |
+| Offline Android | ★★★★★ | ★★★★★ |
+| Industrialisation DevOps | Moins le sujet | Cœur de ce repo |
 
-**En résumé :**
-
-- **KoBo** = aller vite sur des formulaires ODK, souvent cloud, idéal humanitaire / enquêtes légères.  
-- **Survey Solutions** = piloter une **campagne structurée** avec hiérarchie d’équipes, assignments et exports HQ — mieux aligné avec le S&E CCR-B (FIPA, suivi de contrats, contrôles de réalisation).
-
-Rien n’empêche d’utiliser KoBo **en complément** pour des collectes ponctuelles ultra-simples ; le **socle S&E principal** retenu pour ce projet est Survey Solutions.
+KoBo reste pertinent pour des collectes ponctuelles légères. Pour un **dispositif S&E structuré** sous contrôle de l’organisation, Survey Solutions + ce kit de déploiement est le choix retenu.
 
 ---
 
-## 4. Alternatives rapidement considérées
+## 4. Ce que « autonomie » signifie ici
 
-| Option | Pourquoi non (pour ce pilote) |
-|--------|-------------------------------|
-| App mobile custom | Coût / délai / maintenance trop élevés |
-| Google Forms / Excel | Pas offline robuste, pas d’équipes terrain, faible gouvernance |
-| ODK Aggregate seul | Moins de couche « campagne / assignments » que SS |
-| SaaS KoBo uniquement | Moins de contrôle data residency / ops ; modèle d’équipe moins riche |
-
----
-
-## 5. English summary
-
-**Problem:** CCR-B needs structured field data collection (complex questionnaires, offline Android, supervisor teams, multilingual/media, tight budget).
-
-**Choice:** Self-host **World Bank Survey Solutions** (Designer → HQ → Interviewer) rather than build from scratch.
-
-**Why not KoBoToolbox alone?** KoBo/ODK excels at fast XLSForm surveys and cloud setups; Survey Solutions better matches **assignment-based case management**, HQ/supervisor/interviewer roles, and a controlled self-hosted S&E pipeline. KoBo remains valid for lighter one-off forms.
+- Vous n’êtes pas obligés d’utiliser le Designer cloud `designer.mysurvey.solutions` pour produire.  
+- Votre HQ n’envoie pas les données métier vers un SaaS tiers.  
+- Un autre développeur peut reprendre ce dépôt et **reproduire** la même stack chez son client / son employeur — voir [reproduce.md](reproduce.md).

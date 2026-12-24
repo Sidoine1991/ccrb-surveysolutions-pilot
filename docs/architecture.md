@@ -1,26 +1,41 @@
-# Architecture notes
+# Architecture
 
-## Components
+## Composants
 
-| Component | Role |
+| Composant | Rôle |
 |-----------|------|
-| Designer (PC or cloud) | Author questionnaires |
-| Headquarters (VM) | Import Qs, users, assignments, sync, export |
-| PostgreSQL | HQ database (not exposed publicly) |
-| Android Interviewer | Offline CAPI capture + sync |
-| Cloudflare R2 | Encrypted backup destination only |
+| Designer (PC ou cloud) | Conception des questionnaires |
+| Headquarters (votre VM) | Import, utilisateurs, assignments, sync, export |
+| PostgreSQL | Base HQ (non exposée publiquement) |
+| Android Interviewer | Capture CAPI offline + sync |
+| Object storage (ex. R2) | Destination des backups **chiffrés** uniquement |
 
-## Design choices
+## Choix techniques
 
-1. **Slim image** — compile/publish on a build machine; Docker only copies publish output into `aspnet` Alpine. Avoids NuGet/Docker disk pressure on small Windows hosts.
-2. **e2-micro + swap** — acceptable for pilot; prefer `e2-small` before real PII volume.
-3. **Designer tunnel** — `ssh -R 0.0.0.0:5101:127.0.0.1:5101` + `host.docker.internal:host-gateway` so HQ can pull from local Designer without publishing the PC.
-4. **age before R2** — private key never on the VM; object storage holds ciphertext only.
-5. **Caddy overlay** — keep `:5200` for pilot; enable TLS when DNS exists.
+1. **Image mince** — `dotnet publish` sur machine de build ; Docker ne copie que le publish dans `aspnet` Alpine. Évite NuGet/disk pressure dans Docker.
+2. **VM low-cost + swap** — acceptable en pilote ; monter en gamme avant volume PII réel.
+3. **Tunnel Designer** — `ssh -R 0.0.0.0:5101:127.0.0.1:5101` + `host.docker.internal` pour que HQ tire depuis un Designer local sans publier le PC.
+4. **age avant object storage** — clé privée jamais sur la VM ; le bucket ne détient que du chiffré.
+5. **Caddy en overlay** — garder le port HQ pour le pilote ; activer TLS dès qu’un DNS existe.
 
-## Threat model (short)
+## Logique métier (déploiement d’enquête)
 
-- No secrets in Git.
-- Postgres bound to Docker internal network.
-- CAPTCHA / HTTPS required before production data.
-- Backups tested with decrypt smoke test (`PGDMP` magic) before trusting them.
+```text
+Concevoir (Designer + verify)
+  → Importer sur HQ
+  → Hiérarchie Admin → Superviseur → Enquêteur
+  → Assignments (quota, responsable)
+  → Sync download → collecte offline → sync upload
+  → Suivi statuts / export
+```
+
+Règles Designer fréquentes : cascades via `ParentValue` ; pas d’enablement sur enfants de cascade ; rosters dimensionnés par un entier ; `IsAnswered` pour l’obligatoire.
+
+## Menaces (court)
+
+- Aucun secret dans Git.
+- Postgres sur réseau Docker interne.
+- HTTPS + capacité VM avant données réelles.
+- Backups validés par smoke decrypt avant confiance.
+
+Voir aussi : [reproduce.md](reproduce.md) · [problematique-et-choix.md](problematique-et-choix.md)
